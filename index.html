@@ -1,128 +1,1160 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="th">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>FAMORA</title>
-    <style>
-      :root {
-        --bg: #f6f7fb;
-        --card: #ffffff;
-        --text: #18181b;
-        --muted: #52525b;
-        --accent: #2563eb;
-        --border: #e4e4e7;
-      }
-      * { box-sizing: border-box; }
-      body {
-        margin: 0;
-        font-family: system-ui, -apple-system, sans-serif;
-        background: var(--bg);
-        color: var(--text);
-        padding: 2rem 1rem;
-      }
-      .container {
-        max-width: 720px;
-        margin: 0 auto;
-        background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 14px;
-        padding: 1.5rem;
-      }
-      h1 { margin: 0 0 0.25rem; font-size: 1.5rem; }
-      p { margin: 0 0 1.25rem; color: var(--muted); }
-      form {
-        display: flex;
-        gap: 0.5rem;
-        margin-bottom: 1rem;
-      }
-      input {
-        flex: 1;
-        padding: 0.65rem 0.85rem;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        font-size: 1rem;
-      }
-      button {
-        padding: 0.65rem 1rem;
-        border: 0;
-        border-radius: 8px;
-        background: var(--accent);
-        color: #fff;
-        font-weight: 600;
-        cursor: pointer;
-      }
-      ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
-      li {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 0.65rem 0.85rem;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-      }
-      .del {
-        background: transparent;
-        color: #dc2626;
-        padding: 0.25rem 0.5rem;
-        font-size: 0.875rem;
-      }
-    </style>
-  </head>
-  <body>
-    <main class="container">
-      <h1>FAMORA</h1>
-      <p>เริ่มต้นโปรเจกต์ 703414 — บันทึกรายการทดสอบบนเบราว์เซอร์</p>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FAMORA — ระบบประเมินความเสี่ยงออนไลน์ & ปกป้องครอบครัว</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Prompt & Sarabun สำหรับภาษาไทยที่อ่านง่ายและทันสมัย -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Font Awesome สำหรับไอคอน -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
-      <form id="item-form">
-        <input id="item-input" type="text" placeholder="พิมพ์รายการที่ต้องการเพิ่ม..." required />
-        <button type="submit">เพิ่ม</button>
-      </form>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Prompt', 'sans-serif'],
+            body: ['Sarabun', 'Prompt', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#4f46e5',
+              600: '#4338ca',
+              700: '#3730a3',
+              900: '#1e1b4b',
+            }
+          }
+        }
+      }
+    }
+  </script>
 
-      <ul id="item-list"></ul>
-    </main>
+  <style>
+    /* ตั้งค่าฟอนต์หลักและการเปลี่ยนผ่านที่นุ่มนวล */
+    body {
+      font-family: 'Sarabun', 'Prompt', sans-serif;
+      background-color: #f4f6fb;
+      color: #1e293b;
+      transition: font-size 0.2s ease;
+    }
+    h1, h2, h3, h4, .font-heading {
+      font-family: 'Prompt', sans-serif;
+    }
 
-    <script>
-      const STORAGE_KEY = "famora_items_v1";
-      const form = document.getElementById("item-form");
-      const input = document.getElementById("item-input");
-      const list = document.getElementById("item-list");
+    /* โหมดผู้สูงอายุ (Senior-Friendly Mode): ขยายฟอนต์ ระยะห่าง และปุ่มกดทั้งแอป */
+    body.senior-mode {
+      font-size: 19px;
+      line-height: 1.65;
+    }
+    body.senior-mode .text-xs { font-size: 0.95rem !important; }
+    body.senior-mode .text-sm { font-size: 1.05rem !important; }
+    body.senior-mode .text-base { font-size: 1.2rem !important; }
+    body.senior-mode .text-lg { font-size: 1.35rem !important; }
+    body.senior-mode .text-xl { font-size: 1.55rem !important; }
+    body.senior-mode .text-2xl { font-size: 1.85rem !important; }
+    body.senior-mode button,
+    body.senior-mode input,
+    body.senior-mode select,
+    body.senior-mode textarea {
+      min-height: 52px;
+      font-size: 1.1rem !important;
+    }
 
-      const loadItems = () => JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      const saveItems = (items) => localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    /* แอนิเมชันแถบวัดคะแนนความเสี่ยง */
+    .gauge-bar {
+      transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.4s ease;
+    }
 
-      function render() {
-        const items = loadItems();
-        list.innerHTML = "";
-        items.forEach((text, idx) => {
-          const li = document.createElement("li");
-          const span = document.createElement("span");
-          span.textContent = text;
-          const btn = document.createElement("button");
-          btn.className = "del";
-          btn.type = "button";
-          btn.textContent = "ลบ";
-          btn.onclick = () => {
-            const next = loadItems().filter((_, i) => i !== idx);
-            saveItems(next);
-            render();
-          };
-          li.append(span, btn);
-          list.append(li);
+    /* ซ่อน Scrollbar ของแถบหมวดหมู่บนมือถือ */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 md:pb-10">
+
+  <!-- กล่องแจ้งเตือนแบบ Toast แทน alert() -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- แถบส่วนหัว (Top Navigation Bar) -->
+  <header class="sticky top-0 z-40 bg-gradient-to-r from-brand-900 via-brand-700 to-indigo-700 text-white shadow-lg">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <!-- โลโก้ FAMORA -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/25 flex items-center justify-center shadow-inner">
+          <i class="fa-solid fa-shield-heart text-emerald-300 text-xl"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-heading font-bold text-xl tracking-wide">FAMORA</span>
+            <span class="text-[11px] font-heading bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 px-2 py-0.5 rounded-full">Prototype</span>
+          </div>
+          <p class="text-xs text-indigo-200 hidden sm:block">ประเมินความเสี่ยงก่อนตัดสินใจ & ปกป้องครอบครัวอย่างโปร่งใส</p>
+        </div>
+      </div>
+
+      <!-- เมนูนำทางบน Desktop -->
+      <nav class="hidden md:flex items-center gap-1 bg-white/10 p-1 rounded-2xl border border-white/15">
+        <button data-tab="check" class="nav-btn active-nav px-4 py-2 rounded-xl text-sm font-heading font-medium transition flex items-center gap-2 bg-white text-brand-900 shadow-sm">
+          <i class="fa-solid fa-magnifying-glass-shield"></i> ตรวจความเสี่ยง
+        </button>
+        <button data-tab="family" class="nav-btn px-4 py-2 rounded-xl text-sm font-heading font-medium transition flex items-center gap-2 text-indigo-100 hover:bg-white/10">
+          <i class="fa-solid fa-people-roof"></i> Family Shield
+          <span id="badge-family-desktop" class="bg-rose-500 text-white text-xs px-1.5 py-0.2 rounded-full font-bold">2</span>
+        </button>
+        <button data-tab="report" class="nav-btn px-4 py-2 rounded-xl text-sm font-heading font-medium transition flex items-center gap-2 text-indigo-100 hover:bg-white/10">
+          <i class="fa-solid fa-flag"></i> รายงาน & ทบทวน
+        </button>
+        <button data-tab="learn" class="nav-btn px-4 py-2 rounded-xl text-sm font-heading font-medium transition flex items-center gap-2 text-indigo-100 hover:bg-white/10">
+          <i class="fa-solid fa-book-open-reader"></i> รู้ทันกลโกง
+        </button>
+      </nav>
+
+      <!-- ปุ่มสลับโหมดผู้สูงอายุ (Senior Mode) -->
+      <button id="senior-toggle" type="button" aria-pressed="false"
+        class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-heading font-semibold text-xs sm:text-sm shadow-md transition active:scale-95">
+        <i class="fa-solid fa-text-height"></i>
+        <span id="senior-label">โหมดผู้สูงอายุ: ปิด</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- พื้นที่เนื้อหาหลัก -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 pt-6 space-y-6">
+
+    <!-- แบนเนอร์แจ้งขอบเขตบริการอย่างโปร่งใส (Trust & Transparency Notice) -->
+    <div class="bg-indigo-50/90 border border-indigo-200/80 rounded-2xl p-3.5 flex items-start sm:items-center justify-between gap-3 text-indigo-950 shadow-sm">
+      <div class="flex items-start sm:items-center gap-3">
+        <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+          <i class="fa-solid fa-circle-info text-sm"></i>
+        </div>
+        <p class="text-xs sm:text-sm leading-relaxed">
+          <strong>บริการเสริมเพื่อประกอบการตัดสินใจ:</strong> FAMORA แสดงระดับสัญญาณความเสี่ยงพร้อมเหตุผล (Reason Codes) จากฐานข้อมูลที่ได้รับอนุญาต ไม่ใช่การยืนยันความปลอดภัย 100% หรือใช้แทนการตรวจสอบของธนาคาร/หน่วยงานรัฐ
+        </p>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 1: ตรวจความเสี่ยง (QUICK RISK CHECK) ==================== -->
+    <section id="tab-check" class="tab-panel space-y-6">
+      <!-- การ์ดรับข้อมูลตรวจสอบ -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-7 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h1 class="font-heading text-xl sm:text-2xl font-bold text-slate-900">ตรวจสอบความเสี่ยงก่อนตัดสินใจ</h1>
+            <p class="text-sm text-slate-500">วางลิงก์ เบอร์โทร เลขบัญชี/พร้อมเพย์ หรือชื่อร้านค้าเพื่อประเมินสัญญาณความเสี่ยง</p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-heading font-medium text-teal-700 bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-full self-start">
+            <i class="fa-solid fa-lock"></i> ไม่เก็บข้อมูลส่วนตัวเกินจำเป็น
+          </span>
+        </div>
+
+        <!-- เลือกประเภทการตรวจสอบ -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="check-type-selector">
+          <button type="button" data-type="link" class="type-chip active-chip flex items-center justify-center gap-2 p-3 rounded-2xl border-2 border-brand-600 bg-brand-50 text-brand-700 font-heading font-semibold text-sm transition">
+            <i class="fa-solid fa-link"></i> ลิงก์ / เว็บไซต์
+          </button>
+          <button type="button" data-type="phone" class="type-chip flex items-center justify-center gap-2 p-3 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-heading font-medium text-sm transition">
+            <i class="fa-solid fa-phone-volume"></i> เบอร์ / SMS
+          </button>
+          <button type="button" data-type="account" class="type-chip flex items-center justify-center gap-2 p-3 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-heading font-medium text-sm transition">
+            <i class="fa-solid fa-money-bill-transfer"></i> บัญชี / พร้อมเพย์
+          </button>
+          <button type="button" data-type="shop" class="type-chip flex items-center justify-center gap-2 p-3 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-heading font-medium text-sm transition">
+            <i class="fa-solid fa-store"></i> ร้านค้า / สลิป
+          </button>
+        </div>
+
+        <!-- ฟอร์มกรอกข้อมูล -->
+        <form id="risk-form" class="space-y-4">
+          <div class="relative">
+            <label for="risk-input" class="block text-sm font-heading font-semibold text-slate-700 mb-1.5" id="input-label">
+              วางลิงก์ URL หรือข้อความที่ได้รับ:
+            </label>
+            <div class="flex flex-col sm:flex-row gap-3">
+              <div class="relative flex-1">
+                <input id="risk-input" type="text" required
+                  placeholder="เช่น http://bit.ly/tax-refund-th หรือวางข้อความจากแชต..."
+                  class="w-full pl-4 pr-11 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-brand-600 focus:outline-none text-slate-900 bg-slate-50/50 focus:bg-white transition text-base" />
+                <button type="button" id="clear-input-btn" title="ล้างข้อความ"
+                  class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 flex items-center justify-center">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+              <button type="submit"
+                class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-heading font-semibold shadow-md shadow-indigo-500/25 flex items-center justify-center gap-2 transition active:scale-95 shrink-0">
+                <i class="fa-solid fa-shield-halved"></i> ประเมินความเสี่ยง
+              </button>
+            </div>
+          </div>
+
+          <!-- ปุ่มจำลองเคสตัวอย่างให้ทดลองกดได้ทันที -->
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <span class="text-xs font-heading font-medium text-slate-500">ทดลองกดตัวอย่าง:</span>
+            <button type="button" id="sample-high-btn"
+              class="text-xs font-heading font-medium px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-triangle-exclamation"></i> เคสเสี่ยงสูง (ลิงก์คืนภาษีปลอม)
+            </button>
+            <button type="button" id="sample-med-btn"
+              class="text-xs font-heading font-medium px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-exclamation"></i> เคสเฝ้าระวัง (ร้านเปิดใหม่/โอนด่วน)
+            </button>
+            <button type="button" id="sample-low-btn"
+              class="text-xs font-heading font-medium px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-check"></i> เคสปกติ (โดเมนทางการ)
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- การ์ดแสดงผลลัพธ์การประเมิน (Explainable AI & Reason Codes) -->
+      <div id="result-card" class="hidden bg-white rounded-3xl shadow-md border-2 border-slate-200 overflow-hidden transition-all">
+        <!-- แถบสีสถานะด้านบน -->
+        <div id="result-banner" class="p-5 sm:p-6 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-800">
+          <div class="flex items-center gap-4">
+            <div id="result-icon-box" class="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center text-2xl shrink-0">
+              <i class="fa-solid fa-shield"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="result-badge" class="text-xs font-heading font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/20">ระดับความเสี่ยง</span>
+                <span id="result-timestamp" class="text-xs text-white/80"></span>
+              </div>
+              <h2 id="result-title" class="font-heading text-xl sm:text-2xl font-bold mt-1">ผลการประเมิน</h2>
+            </div>
+          </div>
+
+          <!-- คะแนนความเสี่ยง -->
+          <div class="bg-black/20 backdrop-blur-sm rounded-2xl px-4 py-3 text-left sm:text-right shrink-0">
+            <div class="text-xs text-white/80 font-heading">ดัชนีสัญญาณความเสี่ยง</div>
+            <div class="font-heading text-2xl font-bold"><span id="result-score">0</span><span class="text-sm font-normal text-white/75">/100</span></div>
+          </div>
+        </div>
+
+        <div class="p-5 sm:p-7 space-y-6">
+          <!-- แถบ Gauge แสดงระดับคะแนน -->
+          <div class="space-y-2">
+            <div class="flex justify-between text-xs font-heading font-semibold text-slate-500">
+              <span class="text-emerald-600">0 — ความเสี่ยงต่ำ</span>
+              <span class="text-amber-600">40 — เฝ้าระวัง</span>
+              <span class="text-rose-600">70+ — ความเสี่ยงสูง</span>
+            </div>
+            <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
+              <div id="result-gauge" class="gauge-bar h-full rounded-full bg-emerald-500" style="width: 10%"></div>
+            </div>
+          </div>
+
+          <!-- รายการ Reason Codes (อธิบายเหตุผลอย่างโปร่งใส) -->
+          <div class="space-y-3">
+            <h3 class="font-heading font-bold text-slate-900 flex items-center gap-2 text-base sm:text-lg">
+              <i class="fa-solid fa-list-check text-brand-600"></i>
+              เหตุผลประกอบการประเมิน (Reason Codes)
+            </h3>
+            <div id="reason-codes-list" class="grid gap-3"></div>
+          </div>
+
+          <!-- ข้อจำกัดของแหล่งข้อมูล & คำแนะนำการปฏิบัติ -->
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
+              <h4 class="font-heading font-semibold text-slate-800 text-sm flex items-center gap-2">
+                <i class="fa-solid fa-database text-slate-500"></i> แหล่งข้อมูลและข้อจำกัด
+              </h4>
+              <p id="result-limitation" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+            </div>
+
+            <div id="action-advice-box" class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 space-y-2">
+              <h4 class="font-heading font-semibold text-indigo-950 text-sm flex items-center gap-2">
+                <i class="fa-solid fa-compass text-brand-600"></i> คำแนะนำขั้นตอนถัดไป
+              </h4>
+              <ul id="result-actions" class="text-xs sm:text-sm text-indigo-900 space-y-1.5 list-disc list-inside"></ul>
+            </div>
+          </div>
+
+          <!-- ปุ่มดำเนินการต่อ: แจ้ง Family Shield หรือ รายงานเบาะแส -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+            <button type="button" id="send-family-alert-btn"
+              class="px-4 py-2.5 rounded-2xl bg-brand-50 hover:bg-brand-100 text-brand-700 font-heading font-semibold text-sm border border-brand-200 transition flex items-center gap-2">
+              <i class="fa-solid fa-bell"></i> ส่งแจ้งเตือนตัวอย่างเข้า Family Shield
+            </button>
+            <button type="button" id="prefill-report-btn"
+              class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-heading font-semibold text-sm transition flex items-center gap-2">
+              <i class="fa-solid fa-flag"></i> รายงานข้อมูลนี้เพิ่มเติม
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ประวัติการตรวจสอบล่าสุด (เก็บใน LocalStorage) -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-heading font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-clock-rotate-left text-brand-600"></i> ประวัติการประเมินล่าสุดบนเครื่องนี้
+          </h3>
+          <button type="button" id="clear-history-btn" class="text-xs font-heading text-slate-400 hover:text-rose-600 transition">
+            ล้างประวัติ
+          </button>
+        </div>
+        <div id="history-list" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: FAMILY SHIELD ==================== -->
+    <section id="tab-family" class="tab-panel hidden space-y-6">
+      <!-- ส่วนหัว Family Shield + ป้าย Privacy by Design -->
+      <div class="bg-gradient-to-br from-brand-900 via-indigo-900 to-slate-900 text-white rounded-3xl p-6 sm:p-7 shadow-md space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-200 text-xs font-heading font-medium">
+              <i class="fa-solid fa-user-shield"></i> Privacy by Design — ไม่เปิดเผยเนื้อหาแชตส่วนตัว
+            </div>
+            <h2 class="font-heading text-2xl font-bold pt-1">Family Shield ศูนย์ดูแลครอบครัว</h2>
+            <p class="text-sm text-indigo-200">เชื่อมต่อสมาชิกตามความยินยอม แจ้งเตือนผู้ดูแลเฉพาะเหตุการณ์ที่เข้าเกณฑ์ความเสี่ยง</p>
+          </div>
+          <button type="button" id="simulate-family-event-btn"
+            class="px-5 py-3 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-heading font-semibold text-sm shadow-lg shadow-rose-950/40 transition flex items-center justify-center gap-2 shrink-0 active:scale-95">
+            <i class="fa-solid fa-bolt"></i> จำลองเหตุการณ์เสี่ยงของสมาชิก
+          </button>
+        </div>
+      </div>
+
+      <!-- รายชื่อสมาชิกครอบครัวที่เชื่อมต่อ -->
+      <div class="grid md:grid-cols-2 gap-4" id="family-members-grid"></div>
+
+      <!-- ฟีดแจ้งเตือนเหตุการณ์เสี่ยง (Metadata Only) -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-heading font-bold text-slate-900 text-lg flex items-center gap-2">
+              <i class="fa-solid fa-bell-concierge text-rose-500"></i> บันทึกการแจ้งเตือนเหตุการณ์เสี่ยง
+            </h3>
+            <p class="text-xs text-slate-500">ระบบส่งเฉพาะประเภทเหตุการณ์ ระดับความเสี่ยง และ Reason Codes เพื่อเคารพความเป็นส่วนตัว</p>
+          </div>
+          <button type="button" id="mark-all-read-btn" class="text-xs font-heading font-semibold text-brand-600 hover:underline self-start sm:self-auto">
+            ทำเครื่องหมายว่าอ่านทั้งหมด
+          </button>
+        </div>
+
+        <div id="family-alerts-feed" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: รายงาน & ขอทบทวน (REPORT & APPEAL) ==================== -->
+    <section id="tab-report" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-7 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="font-heading text-xl sm:text-2xl font-bold text-slate-900">ระบบรายงานข้อมูล & ขอทบทวนผล</h2>
+            <p class="text-sm text-slate-500">ทุกข้อมูลจากชุมชนจะผ่านการคัดกรองและเปิดสิทธิ์ให้ผู้ถูกรายงานยื่นทบทวนเพื่อป้องกันการกลั่นแกล้ง</p>
+          </div>
+          <!-- สลับโหมดฟอร์ม รายงาน vs ขอทบทวน -->
+          <div class="flex bg-slate-100 p-1 rounded-2xl self-start">
+            <button type="button" id="mode-report-btn" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold bg-white text-brand-700 shadow-sm transition">
+              แจ้งเบาะแสเสี่ยง
+            </button>
+            <button type="button" id="mode-appeal-btn" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-heading font-medium text-slate-600 hover:text-slate-900 transition">
+              ยื่นขอทบทวนข้อมูล
+            </button>
+          </div>
+        </div>
+
+        <form id="community-report-form" class="space-y-4">
+          <input type="hidden" id="report-mode" value="report" />
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-heading font-semibold text-slate-700 mb-1">ประเภทข้อมูล</label>
+              <select id="report-category" class="w-full p-3 rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 focus:outline-none">
+                <option value="ลิงก์/เว็บไซต์ปลอม">ลิงก์ / เว็บไซต์ปลอม</option>
+                <option value="เบอร์โทร/SMS แอบอ้าง">เบอร์โทร / SMS แอบอ้าง</option>
+                <option value="บัญชีธนาคาร/พร้อมเพย์น่าสงสัย">บัญชีธนาคาร / พร้อมเพย์น่าสงสัย</option>
+                <option value="เพจร้านค้าออนไลน์/สลิป">เพจร้านค้าออนไลน์ / สลิป</option>
+              </select>
+            </div>
+            <div>
+              <label id="report-target-label" class="block text-sm font-heading font-semibold text-slate-700 mb-1">ข้อมูลที่ต้องการรายงาน (ลิงก์ / เบอร์ / เลขบัญชี)</label>
+              <input id="report-target" type="text" required placeholder="ระบุลิงก์ เบอร์ หรือชื่อร้านค้า..."
+                class="w-full p-3 rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label id="report-detail-label" class="block text-sm font-heading font-semibold text-slate-700 mb-1">รายละเอียดพฤติการณ์หรือหลักฐานประกอบ</label>
+            <textarea id="report-detail" rows="3" required placeholder="อธิบายสิ่งที่พบ เช่น ส่งลิงก์อ้างคืนเงินภาษี หรือโอนเงินแล้วปิดเพจหนี..."
+              class="w-full p-3 rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 focus:outline-none"></textarea>
+          </div>
+
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs sm:text-sm text-amber-900 flex items-start gap-2.5">
+            <i class="fa-solid fa-scale-balanced mt-0.5 text-amber-600"></i>
+            <span>ข้อมูลที่ส่งจะแสดงสถานะ <strong>"รอตรวจสอบ (Pending Verification)"</strong> ก่อนนำไปคำนวณคะแนนความเสี่ยง เพื่อลดความเสี่ยงรายงานเท็จและข้อพิพาททางกฎหมาย</span>
+          </div>
+
+          <button type="submit" id="report-submit-btn"
+            class="px-6 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-heading font-semibold shadow-sm transition flex items-center gap-2">
+            <i class="fa-solid fa-paper-plane"></i> ส่งข้อมูลเข้าสู่ระบบคัดกรอง
+          </button>
+        </form>
+      </div>
+
+      <!-- รายการสถานะรายงานและการทบทวน -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-4">
+        <h3 class="font-heading font-bold text-slate-900">รายการคำร้องและสถานะการตรวจสอบ</h3>
+        <div id="reports-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: รู้ทันกลโกง (SCAM ALERTS & TIPS) ==================== -->
+    <section id="tab-learn" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-7 space-y-2">
+        <h2 class="font-heading text-xl sm:text-2xl font-bold text-slate-900">คลังความรู้รู้ทันกลโกงออนไลน์</h2>
+        <p class="text-sm text-slate-500">สรุปรูปแบบภัยไซเบอร์ที่พบบ่อยและวิธีสังเกตเบื้องต้นสำหรับทุกคนในครอบครัว</p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-5">
+        <!-- การ์ดที่ 1 -->
+        <article class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl">
+              <i class="fa-solid fa-robot"></i>
+            </div>
+            <span class="inline-block text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700">ภัยรูปแบบใหม่</span>
+            <h3 class="font-heading font-bold text-lg text-slate-900">AI ปลอมเสียงและใบหน้าวิดีโอคอล</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              มิจฉาชีพนำคลิปจากโซเชียลมาสังเคราะห์เสียงหรือใบหน้าเป็นคนในครอบครัวหรือเจ้าหน้าที่ เพื่อหลอกให้โอนเงินฉุกเฉิน
+            </p>
+          </div>
+          <div class="bg-slate-50 rounded-2xl p-3 text-xs text-slate-700 border border-slate-100">
+            <strong>วิธีรับมือ:</strong> ตั้ง "รหัสลับครอบครัว" และโทรกลับเบอร์เดิมที่บันทึกไว้ก่อนโอนทุกครั้ง
+          </div>
+        </article>
+
+        <!-- การ์ดที่ 2 -->
+        <article class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl">
+              <i class="fa-solid fa-box-open"></i>
+            </div>
+            <span class="inline-block text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800">พบบ่อยทางแชต</span>
+            <h3 class="font-heading font-bold text-lg text-slate-900">ลิงก์ปลอมรับเงินคืนภาษี / พัสดุติดปัญหา</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              ส่งลิงก์ย่อหรือชื่อโดเมนคล้ายหน่วยงานรัฐ เพื่อหลอกให้กรอกข้อมูลส่วนตัวหรือติดตั้งแอปควบคุมเครื่อง
+            </p>
+          </div>
+          <div class="bg-slate-50 rounded-2xl p-3 text-xs text-slate-700 border border-slate-100">
+            <strong>วิธีรับมือ:</strong> หน่วยงานรัฐไม่มีนโยบายส่งลิงก์ให้กดรับเงินหรือโหลดแอปผ่าน SMS/แชต
+          </div>
+        </article>
+
+        <!-- การ์ดที่ 3 -->
+        <article class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-brand-700 flex items-center justify-center text-xl">
+              <i class="fa-solid fa-store-slash"></i>
+            </div>
+            <span class="inline-block text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-brand-700">หลอกซื้อขายออนไลน์</span>
+            <h3 class="font-heading font-bold text-lg text-slate-900">เพจร้านค้าปลอมยิงโฆษณาราคาถูกผิดปกติ</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              เปลี่ยนชื่อเพจบ่อย มีผู้ติดตามปลอม และเร่งให้โอนเข้าบัญชีบุคคลธรรมดาแทนบัญชีร้านค้าจดทะเบียน
+            </p>
+          </div>
+          <div class="bg-slate-50 rounded-2xl p-3 text-xs text-slate-700 border border-slate-100">
+            <strong>วิธีรับมือ:</strong> เช็กความโปร่งใสของเพจ (Page Transparency) และชื่อบัญชีผู้รับโอนก่อนจ่ายเงิน
+          </div>
+        </article>
+      </div>
+
+      <!-- สายด่วนฉุกเฉิน -->
+      <div class="bg-gradient-to-r from-rose-600 to-orange-600 text-white rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-md">
+        <div class="space-y-1">
+          <h3 class="font-heading font-bold text-lg sm:text-xl flex items-center gap-2">
+            <i class="fa-solid fa-phone-volume"></i> หากเผลอโอนเงินหรือกดลิงก์เสี่ยงแล้ว ให้รีบติดต่อทันที
+          </h3>
+          <p class="text-sm text-rose-100">ศูนย์ปฏิบัติการแก้ไขปัญหาอาชญากรรมออนไลน์ (AOC 1441) ตลอด 24 ชั่วโมง เพื่ออายัดบัญชี</p>
+        </div>
+        <a href="tel:1441" class="px-6 py-3 rounded-2xl bg-white text-rose-700 font-heading font-bold text-base shadow hover:bg-rose-50 transition shrink-0">
+          โทร 1441 ทันที
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- แถบนำทางด้านล่างสำหรับมือถือ (Mobile Bottom Navigation) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 shadow-lg">
+    <div class="grid grid-cols-4 gap-1">
+      <button data-tab="check" class="nav-btn active-mobile-nav flex flex-col items-center justify-center py-1.5 rounded-xl text-brand-700 font-heading font-semibold text-xs">
+        <i class="fa-solid fa-magnifying-glass-shield text-lg mb-0.5"></i>
+        <span>ตรวจเสี่ยง</span>
+      </button>
+      <button data-tab="family" class="nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-heading font-medium text-xs">
+        <i class="fa-solid fa-people-roof text-lg mb-0.5"></i>
+        <span>ครอบครัว</span>
+        <span id="badge-family-mobile" class="absolute top-1 right-4 bg-rose-500 text-white text-[10px] px-1.5 rounded-full font-bold">2</span>
+      </button>
+      <button data-tab="report" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-heading font-medium text-xs">
+        <i class="fa-solid fa-flag text-lg mb-0.5"></i>
+        <span>รายงาน</span>
+      </button>
+      <button data-tab="learn" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-heading font-medium text-xs">
+        <i class="fa-solid fa-book-open-reader text-lg mb-0.5"></i>
+        <span>รู้ทันกลโกง</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    /**
+     * FAMORA Interactive Prototype Logic
+     * รวมระบบประเมินความเสี่ยงแบบ Explainable AI (Reason Codes),
+     * Family Shield (Privacy by Design), และระบบรายงาน/ขอทบทวนข้อมูล
+     */
+
+    // คีย์สำหรับจัดเก็บข้อมูลจำลองใน LocalStorage
+    const KEYS = {
+      HISTORY: 'famora_check_history_v1',
+      MEMBERS: 'famora_family_members_v1',
+      ALERTS: 'famora_family_alerts_v1',
+      REPORTS: 'famora_community_reports_v1',
+      SENIOR: 'famora_senior_mode_v1'
+    };
+
+    // ข้อมูลเริ่มต้นสำหรับ Family Shield (สร้างเฉพาะครั้งแรก)
+    const DEFAULT_MEMBERS = [
+      {
+        id: 'm1',
+        name: 'คุณแม่สมศรี',
+        role: 'ผู้สูงอายุ (68 ปี)',
+        avatar: '👵',
+        consent: true,
+        consentDate: '12 ธ.ค. 2569',
+        scope: 'แจ้งเตือนเมื่อพบลิงก์เสี่ยงสูง หรือการตรวจบัญชีเสี่ยง'
+      },
+      {
+        id: 'm2',
+        name: 'น้องภูมิ',
+        role: 'เยาวชน (14 ปี)',
+        avatar: '👦',
+        consent: true,
+        consentDate: '15 ธ.ค. 2569',
+        scope: 'แจ้งเตือนเมื่อคลิกลิงก์ซื้อไอเทม/รางวัลน่าสงสัย'
+      }
+    ];
+
+    const DEFAULT_ALERTS = [
+      {
+        id: 'al_1',
+        memberName: 'คุณแม่สมศรี',
+        memberRole: 'ผู้สูงอายุ',
+        category: 'ตรวจลิงก์ก่อนเปิด',
+        level: 'high',
+        reasonCodes: ['RC_LINK_SHORTENER: พบลิงก์ย่อปกปิดปลายทาง', 'RC_GOV_IMPERSONATION: คำแอบอ้างคืนภาษี/เงินช่วยเหลือ'],
+        time: 'วันนี้ 18:42 น.',
+        unread: true
+      },
+      {
+        id: 'al_2',
+        memberName: 'น้องภูมิ',
+        memberRole: 'เยาวชน',
+        category: 'ตรวจร้านค้าออนไลน์',
+        level: 'medium',
+        reasonCodes: ['RC_URGENCY_OFFER: ข้อเสนอแจกของรางวัลเร่งให้กรอกข้อมูล'],
+        time: 'เมื่อวาน 20:15 น.',
+        unread: true
+      }
+    ];
+
+    const DEFAULT_REPORTS = [
+      {
+        id: 'rep_101',
+        mode: 'report',
+        category: 'ลิงก์/เว็บไซต์ปลอม',
+        target: 'http://bit.ly/claim-refund-gov26',
+        detail: 'ส่ง SMS แนบลิงก์อ้างคืนเงินภาษี ให้กรอกเลขบัตรประชาชน',
+        status: 'ผ่านการคัดกรองเบื้องต้น',
+        time: '18 ธ.ค. 2569'
+      },
+      {
+        id: 'rep_102',
+        mode: 'appeal',
+        category: 'เพจร้านค้าออนไลน์/สลิป',
+        target: 'ร้านขนมบ้านคุณยาย (เพจเปิดใหม่)',
+        detail: 'ยื่นเอกสารทะเบียนพาณิชย์อิเล็กทรอนิกส์เพื่อขอทบทวนสถานะเพจเปิดใหม่',
+        status: 'อยู่ระหว่างเจ้าหน้าที่ทบทวน',
+        time: '19 ธ.ค. 2569'
+      }
+    ];
+
+    // ฟังก์ชันช่วยอ่าน/เขียน LocalStorage
+    const getStore = (key, fallback) => {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    };
+    const setStore = (key, value) => {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+    };
+
+    // แสดง Toast แจ้งเตือนมุมขวาบน (ไม่ใช้ alert)
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-700 text-white border-emerald-500',
+        warning: 'bg-amber-600 text-white border-amber-400',
+        danger: 'bg-rose-700 text-white border-rose-500'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border px-4 py-3 rounded-2xl shadow-xl text-sm font-heading flex items-center justify-between gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${message}</span><button class="text-white/75 hover:text-white"><i class="fa-solid fa-xmark"></i></button>`;
+      el.querySelector('button').onclick = () => el.remove();
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3800);
+    }
+
+    /**
+     * หัวใจหลัก: ฟังก์ชันประเมินความเสี่ยงพร้อมอธิบาย Reason Codes
+     * @param {string} rawInput ข้อความที่ผู้ใช้กรอก
+     * @param {string} checkType ประเภทการตรวจ (link | phone | account | shop)
+     */
+    function evaluateRisk(rawInput, checkType) {
+      const text = (rawInput || '').trim();
+      const lower = text.toLowerCase();
+      let score = 8; // คะแนนฐานเริ่มต้น
+      const reasons = [];
+
+      // 1. ตรวจรูปแบบลิงก์ที่ไม่เข้ารหัสหรือลิงก์ย่อ
+      if (lower.includes('http://') || /(bit\.ly|tinyurl|shorturl|t\.co|cutt\.ly)/.test(lower)) {
+        score += 35;
+        reasons.push({
+          code: 'RC_UNVERIFIED_SHORTLINK',
+          severity: 'high',
+          title: 'พบลิงก์ย่อหรือการเชื่อมต่อที่ไม่ได้เข้ารหัส (HTTP)',
+          desc: 'มิจฉาชีพมักใช้ลิงก์ย่อเพื่อซ่อนชื่อโดเมนจริง ทำให้ตรวจสอบปลายทางได้ยากก่อนกด'
         });
       }
 
-      form.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const value = input.value.trim();
-        if (!value) return;
-        const next = [...loadItems(), value];
-        saveItems(next);
-        input.value = "";
-        render();
+      // 2. ตรวจคำแอบอ้างหน่วยงานรัฐ พัสดุ หรือภาษี
+      if (/(ภาษี|คืนเงิน|พัสดุ|การไฟฟ้า|กฟภ|กรมสรรพากร|เงินดิจิทัล|tax|refund|parcel)/.test(lower)) {
+        score += 35;
+        reasons.push({
+          code: 'RC_INSTITUTION_IMPERSONATION',
+          severity: 'high',
+          title: 'พบคำสำคัญที่มักใช้แอบอ้างหน่วยงานรัฐหรือบริการขนส่ง',
+          desc: 'รูปแบบข้อความเข้าข่ายการหลอกให้กรอกข้อมูลส่วนตัวหรือโอนเงินค่าดำเนินการ'
+        });
+      }
+
+      // 3. ตรวจคำเร่งรัดหรือข้อเสนอจูงใจผิดปกติ
+      if (/(ด่วน|รับฟรี|โบนัส|รางวัล|บัญชีถูกระงับ|ยืนยันตัวตน|free|claim|bonus|verify)/.test(lower)) {
+        score += 25;
+        reasons.push({
+          code: 'RC_URGENCY_MANIPULATION',
+          severity: 'medium',
+          title: 'พบข้อความกระตุ้นให้รีบตัดสินใจหรือเสนอผลตอบแทนจูงใจ',
+          desc: 'เป็นเทคนิคกดดันทางจิตวิทยาเพื่อไม่ให้ผู้รับมีเวลาตรวจสอบข้อมูลกับแหล่งทางการ'
+        });
+      }
+
+      // 4. เงื่อนไขเฉพาะประเภทบัญชี / ร้านค้า / เบอร์โทร
+      if (checkType === 'account' || /^\d{9,15}$/.test(text.replace(/[-\s]/g, ''))) {
+        if (lower.includes('000') || lower.includes('999') || lower.includes('ม้า')) {
+          score += 45;
+          reasons.push({
+            code: 'RC_COMMUNITY_FLAG_WATCH',
+            severity: 'high',
+            title: 'เลขบัญชีหรือรูปแบบข้อมูลตรงกับรายการเฝ้าระวังในชุดทดสอบ',
+            desc: 'พบบันทึกการแจ้งเตือนจากผู้ใช้ในชุมชน (อยู่ระหว่างการตรวจสอบเพิ่มเติม)'
+          });
+        } else {
+          score += 20;
+          reasons.push({
+            code: 'RC_ACCOUNT_SCOPE_NOTICE',
+            severity: 'medium',
+            title: 'ตรวจสอบสัญญาณเบื้องต้นจากฐานข้อมูลสาธารณะเท่านั้น',
+            desc: 'ระบบยังไม่เชื่อมต่อฐานข้อมูลบัญชีม้าของธนาคารโดยตรง กรุณาตรวจชื่อผู้รับโอนก่อนกดยืนยัน'
+          });
+        }
+      }
+
+      if (checkType === 'shop' && /(เปิดใหม่|โอนก่อน|ลด 80%|ลด 90%|ราคาหลุด)/.test(lower)) {
+        score += 32;
+        reasons.push({
+          code: 'RC_NEW_SHOP_HIGH_DISCOUNT',
+          severity: 'medium',
+          title: 'ร้านค้ามีสัญญาณโปรโมชันสูงผิดปกติหรือเพิ่งเปิดใหม่',
+          desc: 'ควรตรวจสอบความโปร่งใสของเพจ ประวัติการเปลี่ยนชื่อ และเลขทะเบียนพาณิชย์ก่อนโอนเงิน'
+        });
+      }
+
+      // 5. กรณีโดเมนทางการที่รู้จัก (.go.th, .or.th, ธนาคารหลัก)
+      if (/(\.go\.th|\.or\.th|scb\.co\.th|kasikornbank\.com|krungthai\.com|bot\.or\.th)/.test(lower) && !lower.includes('http://')) {
+        score = 5;
+        reasons.length = 0;
+        reasons.push({
+          code: 'RC_KNOWN_OFFICIAL_DOMAIN',
+          severity: 'low',
+          title: 'รูปแบบโดเมนตรงกับหน่วยงานทางการหรือสถาบันการเงินที่รู้จัก',
+          desc: 'ควรสังเกตตัวสะกดให้ถูกต้องทุกตัวอักษรและเข้าผ่านบุ๊กมาร์กของตนเองเสมอ'
+        });
+      }
+
+      // หากไม่เข้าเงื่อนไขเสี่ยงเลย
+      if (reasons.length === 0) {
+        reasons.push({
+          code: 'RC_NO_KNOWN_SIGNAL',
+          severity: 'low',
+          title: 'ไม่พบสัญญาณความเสี่ยงในกฎคัดกรองเบื้องต้น',
+          desc: 'ไม่พบคำหลอกลวงหรือรูปแบบลิงก์เสี่ยงในฐานข้อมูลขณะนี้ แต่ไม่ได้รับประกันความปลอดภัย 100%'
+        });
+      }
+
+      score = Math.min(100, Math.max(5, score));
+      const level = score >= 70 ? 'high' : score >= 35 ? 'medium' : 'low';
+
+      return { input: text, checkType, score, level, reasons, timestamp: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) };
+    }
+
+    // ตัวแปรสถานะปัจจุบัน
+    let currentCheckType = 'link';
+    let lastResult = null;
+
+    // 1. ระบบเปลี่ยนแท็บ (Navigation)
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      // อัปเดตสไตล์ปุ่ม Desktop และ Mobile
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isTarget = btn.dataset.tab === tabName;
+        // Desktop
+        if (btn.closest('header')) {
+          btn.className = isTarget
+            ? 'nav-btn px-4 py-2 rounded-xl text-sm font-heading font-medium transition flex items-center gap-2 bg-white text-brand-900 shadow-sm'
+            : 'nav-btn px-4 py-2 rounded-xl text-sm font-heading font-medium transition flex items-center gap-2 text-indigo-100 hover:bg-white/10';
+        } else {
+          // Mobile
+          btn.className = isTarget
+            ? 'nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl text-brand-700 bg-brand-50 font-heading font-semibold text-xs'
+            : 'nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-heading font-medium text-xs';
+        }
+      });
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // 2. โหมดผู้สูงอายุ (Senior Mode Toggle)
+    const seniorToggleBtn = document.getElementById('senior-toggle');
+    const seniorLabel = document.getElementById('senior-label');
+
+    function applySeniorMode(enabled) {
+      document.body.classList.toggle('senior-mode', enabled);
+      seniorToggleBtn.setAttribute('aria-pressed', String(enabled));
+      seniorLabel.textContent = enabled ? 'โหมดผู้สูงอายุ: เปิด' : 'โหมดผู้สูงอายุ: ปิด';
+      seniorToggleBtn.classList.toggle('ring-4', enabled);
+      seniorToggleBtn.classList.toggle('ring-amber-200', enabled);
+    }
+
+    applySeniorMode(getStore(KEYS.SENIOR, false));
+    seniorToggleBtn.addEventListener('click', () => {
+      const next = !document.body.classList.contains('senior-mode');
+      setStore(KEYS.SENIOR, next);
+      applySeniorMode(next);
+      showToast(next ? 'เปิดโหมดผู้สูงอายุ: ขยายขนาดตัวอักษรและปุ่มกดแล้ว' : 'กลับสู่ขนาดแสดงผลปกติ', 'info');
+    });
+
+    // 3. เลือกประเภทการตรวจสอบ (Quick Check Chips)
+    const placeholders = {
+      link: { label: 'วางลิงก์ URL หรือข้อความที่ได้รับ:', ph: 'เช่น http://bit.ly/tax-refund-th หรือวางข้อความจากแชต...' },
+      phone: { label: 'กรอกเบอร์โทรศัพท์หรือข้อความ SMS:', ph: 'เช่น 098-xxx-xxxx พัสดุของคุณตกค้าง กรุณากดยืนยัน...' },
+      account: { label: 'กรอกเลขบัญชีธนาคารหรือเบอร์พร้อมเพย์:', ph: 'เช่น 123-000-4567 หรือเบอร์พร้อมเพย์ผู้รับโอน...' },
+      shop: { label: 'กรอกชื่อเพจร้านค้า ลิงก์ร้าน หรือรายละเอียดสลิป:', ph: 'เช่น ร้านมือถือหลุดจำนำ เปิดใหม่ โอนก่อนลด 80%...' }
+    };
+
+    document.querySelectorAll('.type-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        currentCheckType = chip.dataset.type;
+        document.querySelectorAll('.type-chip').forEach(c => {
+          c.className = 'type-chip flex items-center justify-center gap-2 p-3 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-heading font-medium text-sm transition';
+        });
+        chip.className = 'type-chip active-chip flex items-center justify-center gap-2 p-3 rounded-2xl border-2 border-brand-600 bg-brand-50 text-brand-700 font-heading font-semibold text-sm transition';
+
+        document.getElementById('input-label').textContent = placeholders[currentCheckType].label;
+        document.getElementById('risk-input').placeholder = placeholders[currentCheckType].ph;
+      });
+    });
+
+    // ปุ่มล้างข้อความในช่องกรอก
+    const riskInput = document.getElementById('risk-input');
+    const clearInputBtn = document.getElementById('clear-input-btn');
+    riskInput.addEventListener('input', () => {
+      clearInputBtn.classList.toggle('hidden', !riskInput.value);
+    });
+    clearInputBtn.addEventListener('click', () => {
+      riskInput.value = '';
+      clearInputBtn.classList.add('hidden');
+      riskInput.focus();
+    });
+
+    // แสดงผลลัพธ์การประเมินบนหน้าจอ
+    function renderResult(res) {
+      lastResult = res;
+      const card = document.getElementById('result-card');
+      const banner = document.getElementById('result-banner');
+      const iconBox = document.getElementById('result-icon-box');
+      const badge = document.getElementById('result-badge');
+      const title = document.getElementById('result-title');
+      const scoreEl = document.getElementById('result-score');
+      const gauge = document.getElementById('result-gauge');
+      const reasonsList = document.getElementById('reason-codes-list');
+      const limitationEl = document.getElementById('result-limitation');
+      const actionsEl = document.getElementById('result-actions');
+
+      card.classList.remove('hidden');
+      document.getElementById('result-timestamp').textContent = `ประเมินเมื่อ ${res.timestamp} น.`;
+      scoreEl.textContent = res.score;
+      gauge.style.width = `${res.score}%`;
+
+      if (res.level === 'high') {
+        banner.className = 'p-5 sm:p-6 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-rose-600 to-red-700';
+        iconBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+        badge.textContent = 'ความเสี่ยงสูง (High Risk Signal)';
+        title.textContent = 'พบสัญญาณความเสี่ยงสูง — ควรหยุดดำเนินการทันที';
+        gauge.className = 'gauge-bar h-full rounded-full bg-rose-500';
+        card.className = 'bg-white rounded-3xl shadow-md border-2 border-rose-300 overflow-hidden transition-all';
+        actionsEl.innerHTML = `
+          <li><strong>หยุดกดลิงก์หรือโอนเงินทันที</strong> อย่ากรอกรหัสผ่านหรือรหัส OTP</li>
+          <li>ตรวจสอบกลับไปยังช่องทางทางการของหน่วยงานหรือธนาคารด้วยตนเอง</li>
+          <li>หากโอนเงินไปแล้ว ให้ติดต่อธนาคารและโทร <strong>AOC 1441</strong> ทันที</li>
+        `;
+      } else if (res.level === 'medium') {
+        banner.className = 'p-5 sm:p-6 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-amber-500 to-orange-600';
+        iconBox.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i>';
+        badge.textContent = 'ควรเฝ้าระวัง (Medium Risk Signal)';
+        title.textContent = 'พบจุดน่าสังเกต — แนะนำให้ตรวจสอบเพิ่มเติมก่อนทำรายการ';
+        gauge.className = 'gauge-bar h-full rounded-full bg-amber-500';
+        card.className = 'bg-white rounded-3xl shadow-md border-2 border-amber-300 overflow-hidden transition-all';
+        actionsEl.innerHTML = `
+          <li>ตรวจสอบชื่อบัญชีผู้รับโอนและประวัติความโปร่งใสของร้านค้าอีกครั้ง</li>
+          <li>หลีกเลี่ยงการโอนมัดจำก้อนใหญ่หากยังไม่เห็นหลักฐานยืนยันตัวตนชัดเจน</li>
+          <li>ปรึกษาสมาชิกในครอบครัวก่อนตัดสินใจโอนเงิน</li>
+        `;
+      } else {
+        banner.className = 'p-5 sm:p-6 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-emerald-600 to-teal-700';
+        iconBox.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+        badge.textContent = 'ความเสี่ยงต่ำ (Low Risk Signal)';
+        title.textContent = 'ไม่พบสัญญาณเสี่ยงในกฎคัดกรองเบื้องต้น';
+        gauge.className = 'gauge-bar h-full rounded-full bg-emerald-500';
+        card.className = 'bg-white rounded-3xl shadow-md border-2 border-emerald-300 overflow-hidden transition-all';
+        actionsEl.innerHTML = `
+          <li>ยังคงตรวจสอบความถูกต้องของชื่อผู้รับและยอดเงินก่อนยืนยันทุกครั้ง</li>
+          <li>ไม่แชร์รหัส OTP หรือรหัสผ่านส่วนตัวให้ผู้อื่น</li>
+        `;
+      }
+
+      // แสดง Reason Codes
+      reasonsList.innerHTML = res.reasons.map(r => {
+        const tagColor = r.severity === 'high'
+          ? 'bg-rose-100 text-rose-800 border-rose-200'
+          : r.severity === 'medium'
+          ? 'bg-amber-100 text-amber-800 border-amber-200'
+          : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+        return `
+          <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md border ${tagColor}">${r.code}</span>
+              <span class="font-heading font-semibold text-slate-900 text-sm">${r.title}</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600">${r.desc}</p>
+          </div>
+        `;
+      }).join('');
+
+      limitationEl.textContent = 'ประเมินจากกฎวิเคราะห์รูปแบบข้อความและฐานข้อมูลจำลองในระยะต้นแบบ (MVP) ผลลัพธ์นี้เป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำตัดสินทางกฎหมายหรือการรับรองจากธนาคาร';
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // บันทึกและแสดงประวัติการตรวจ
+    function renderHistory() {
+      const history = getStore(KEYS.HISTORY, []);
+      const list = document.getElementById('history-list');
+      if (history.length === 0) {
+        list.innerHTML = '<p class="text-sm text-slate-400 py-3 text-center">ยังไม่มีประวัติการตรวจสอบ ลองกดปุ่มตัวอย่างด้านบนเพื่อทดสอบ</p>';
+        return;
+      }
+      list.innerHTML = history.map(item => {
+        const dot = item.level === 'high' ? 'bg-rose-500' : item.level === 'medium' ? 'bg-amber-500' : 'bg-emerald-500';
+        const label = item.level === 'high' ? 'เสี่ยงสูง' : item.level === 'medium' ? 'เฝ้าระวัง' : 'เสี่ยงต่ำ';
+        return `
+          <div class="py-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full ${dot} shrink-0"></span>
+                <span class="font-heading font-semibold text-sm text-slate-800 truncate">${item.input}</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">คะแนน ${item.score}/100 • เวลา ${item.timestamp} น.</p>
+            </div>
+            <span class="text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 shrink-0">${label}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('risk-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = riskInput.value.trim();
+      if (!val) return;
+      const res = evaluateRisk(val, currentCheckType);
+      renderResult(res);
+
+      const history = [res, ...getStore(KEYS.HISTORY, [])].slice(0, 6);
+      setStore(KEYS.HISTORY, history);
+      renderHistory();
+    });
+
+    // ปุ่มตัวอย่างเคสต่างๆ
+    document.getElementById('sample-high-btn').addEventListener('click', () => {
+      riskInput.value = 'http://bit.ly/tax-refund-th ด่วน! กดยืนยันรับเงินคืนภาษีภายในวันนี้';
+      clearInputBtn.classList.remove('hidden');
+      document.getElementById('risk-form').dispatchEvent(new Event('submit'));
+    });
+    document.getElementById('sample-med-btn').addEventListener('click', () => {
+      riskInput.value = 'เพจร้านค้าเปิดใหม่ โอนก่อนลด 80% บัญชี 123-456-7890';
+      clearInputBtn.classList.remove('hidden');
+      document.getElementById('risk-form').dispatchEvent(new Event('submit'));
+    });
+    document.getElementById('sample-low-btn').addEventListener('click', () => {
+      riskInput.value = 'https://www.bot.or.th';
+      clearInputBtn.classList.remove('hidden');
+      document.getElementById('risk-form').dispatchEvent(new Event('submit'));
+    });
+
+    document.getElementById('clear-history-btn').addEventListener('click', () => {
+      setStore(KEYS.HISTORY, []);
+      renderHistory();
+      showToast('ล้างประวัติการประเมินบนเครื่องแล้ว', 'info');
+    });
+
+    // 4. ระบบ Family Shield
+    function renderFamilyShield() {
+      const members = getStore(KEYS.MEMBERS, DEFAULT_MEMBERS);
+      const alerts = getStore(KEYS.ALERTS, DEFAULT_ALERTS);
+
+      // อัปเดตตัวเลขแจ้งเตือนที่ยังไม่อ่าน
+      const unreadCount = alerts.filter(a => a.unread).length;
+      ['badge-family-desktop', 'badge-family-mobile'].forEach(id => {
+        const el = document.getElementById(id);
+        el.textContent = unreadCount;
+        el.classList.toggle('hidden', unreadCount === 0);
       });
 
-      render();
-    </script>
-  </body>
+      // การ์ดสมาชิกครอบครัว
+      const grid = document.getElementById('family-members-grid');
+      grid.innerHTML = members.map(m => `
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-2xl border border-indigo-100">${m.avatar}</div>
+              <div>
+                <h3 class="font-heading font-bold text-slate-900 text-base">${m.name}</h3>
+                <p class="text-xs text-slate-500">${m.role}</p>
+              </div>
+            </div>
+            <span class="text-xs font-heading font-semibold px-2.5 py-1 rounded-full ${m.consent ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'}">
+              ${m.consent ? '<i class="fa-solid fa-check-circle mr-1"></i>ยินยอมแล้ว' : 'ระงับชั่วคราว'}
+            </span>
+          </div>
+
+          <div class="bg-slate-50 rounded-2xl p-3 text-xs text-slate-600 space-y-1">
+            <div><strong>ขอบเขต:</strong> ${m.scope}</div>
+            <div class="text-slate-400">บันทึกความยินยอมเมื่อ: ${m.consentDate}</div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-xs font-heading text-slate-500">เปิดรับแจ้งเตือนเหตุเสี่ยง</span>
+            <button type="button" data-member-id="${m.id}" class="toggle-consent-btn px-3.5 py-1.5 rounded-xl text-xs font-heading font-semibold transition ${m.consent ? 'bg-brand-600 text-white' : 'bg-slate-200 text-slate-700'}">
+              ${m.consent ? 'เปิดใช้งานอยู่' : 'ปิดการแจ้งเตือน'}
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.toggle-consent-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const updated = getStore(KEYS.MEMBERS, DEFAULT_MEMBERS).map(m =>
+            m.id === btn.dataset.memberId ? { ...m, consent: !m.consent } : m
+          );
+          setStore(KEYS.MEMBERS, updated);
+          renderFamilyShield();
+          showToast('อัปเดตสถานะความยินยอมของสมาชิกเรียบร้อยแล้ว', 'success');
+        });
+      });
+
+      // ฟีดแจ้งเตือนเหตุการณ์เสี่ยง (Metadata Only)
+      const feed = document.getElementById('family-alerts-feed');
+      feed.innerHTML = alerts.map(a => {
+        const badgeStyle = a.level === 'high' ? 'bg-rose-100 text-rose-800 border-rose-200' : 'bg-amber-100 text-amber-800 border-amber-200';
+        const levelText = a.level === 'high' ? 'เสี่ยงสูง' : 'เฝ้าระวัง';
+        return `
+          <div class="p-4 rounded-2xl border ${a.unread ? 'border-rose-200 bg-rose-50/30' : 'border-slate-200 bg-white'} space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                ${a.unread ? '<span class="w-2 h-2 rounded-full bg-rose-500"></span>' : ''}
+                <span class="font-heading font-bold text-slate-900 text-sm">${a.memberName} (${a.memberRole})</span>
+                <span class="text-xs px-2 py-0.5 rounded-full border font-heading font-semibold ${badgeStyle}">${levelText}</span>
+              </div>
+              <span class="text-xs text-slate-400">${a.time}</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-700"><strong>ประเภทเหตุการณ์:</strong> ${a.category}</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${a.reasonCodes.map(rc => `<span class="text-[11px] font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md border border-slate-200">${rc}</span>`).join('')}
+            </div>
+            <p class="text-[11px] text-slate-400 flex items-center gap-1">
+              <i class="fa-solid fa-eye-slash"></i> ระบบซ่อนเนื้อหาแชตและข้อมูลส่วนตัวตามหลัก Privacy by Design
+            </p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // จำลองเหตุการณ์เสี่ยงเข้า Family Shield
+    function pushFamilyAlert(alertObj) {
+      const alerts = [alertObj, ...getStore(KEYS.ALERTS, DEFAULT_ALERTS)];
+      setStore(KEYS.ALERTS, alerts);
+      renderFamilyShield();
+    }
+
+    document.getElementById('simulate-family-event-btn').addEventListener('click', () => {
+      const now = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+      pushFamilyAlert({
+        id: 'al_' + Date.now(),
+        memberName: 'คุณแม่สมศรี',
+        memberRole: 'ผู้สูงอายุ',
+        category: 'ตรวจเลขบัญชีรับโอนก่อนทำรายการ',
+        level: 'high',
+        reasonCodes: ['RC_COMMUNITY_FLAG_WATCH: เลขบัญชีตรงกับรายการเฝ้าระวัง', 'RC_URGENCY_MANIPULATION: พบข้อความเร่งให้โอน'],
+        time: `เมื่อสักครู่ (${now} น.)`,
+        unread: true
+      });
+      showToast('แจ้งเตือนใหม่: พบเหตุการณ์เสี่ยงสูงในบัญชีของคุณแม่สมศรี!', 'danger');
+    });
+
+    document.getElementById('send-family-alert-btn').addEventListener('click', () => {
+      if (!lastResult) return;
+      const now = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+      pushFamilyAlert({
+        id: 'al_' + Date.now(),
+        memberName: 'สมาชิกทดสอบ',
+        memberRole: 'ครอบครัว',
+        category: `ผลการประเมิน (${lastResult.checkType})`,
+        level: lastResult.level === 'low' ? 'medium' : lastResult.level,
+        reasonCodes: lastResult.reasons.map(r => `${r.code}: ${r.title}`),
+        time: `เมื่อสักครู่ (${now} น.)`,
+        unread: true
+      });
+      switchTab('family');
+      showToast('ส่งสรุปสัญญาณความเสี่ยงไปยัง Family Shield แล้ว (ไม่ส่งเนื้อหาส่วนตัว)', 'success');
+    });
+
+    document.getElementById('mark-all-read-btn').addEventListener('click', () => {
+      const alerts = getStore(KEYS.ALERTS, DEFAULT_ALERTS).map(a => ({ ...a, unread: false }));
+      setStore(KEYS.ALERTS, alerts);
+      renderFamilyShield();
+      showToast('ทำเครื่องหมายว่าอ่านแจ้งเตือนทั้งหมดแล้ว', 'info');
+    });
+
+    // 5. ระบบรายงานเบาะแส & ขอทบทวนข้อมูล (Report & Appeal)
+    const modeReportBtn = document.getElementById('mode-report-btn');
+    const modeAppealBtn = document.getElementById('mode-appeal-btn');
+    const reportModeInput = document.getElementById('report-mode');
+
+    function setReportMode(mode) {
+      reportModeInput.value = mode;
+      const isReport = mode === 'report';
+      modeReportBtn.className = isReport
+        ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold bg-white text-brand-700 shadow-sm transition'
+        : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-heading font-medium text-slate-600 hover:text-slate-900 transition';
+      modeAppealBtn.className = !isReport
+        ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold bg-white text-brand-700 shadow-sm transition'
+        : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-heading font-medium text-slate-600 hover:text-slate-900 transition';
+
+      document.getElementById('report-target-label').textContent = isReport
+        ? 'ข้อมูลที่ต้องการรายงาน (ลิงก์ / เบอร์ / เลขบัญชี)'
+        : 'ชื่อร้านค้า / ลิงก์ / บัญชีที่ต้องการขอทบทวนสถานะ';
+      document.getElementById('report-detail-label').textContent = isReport
+        ? 'รายละเอียดพฤติการณ์หรือหลักฐานประกอบ'
+        : 'ชี้แจงข้อเท็จจริงและระบุเอกสารยืนยันตัวตน/ทะเบียนพาณิชย์';
+      document.getElementById('report-submit-btn').innerHTML = isReport
+        ? '<i class="fa-solid fa-paper-plane"></i> ส่งเบาะแสเข้าสู่ระบบคัดกรอง'
+        : '<i class="fa-solid fa-scale-balanced"></i> ยื่นคำร้องขอทบทวนข้อมูล';
+    }
+
+    modeReportBtn.addEventListener('click', () => setReportMode('report'));
+    modeAppealBtn.addEventListener('click', () => setReportMode('appeal'));
+
+    document.getElementById('prefill-report-btn').addEventListener('click', () => {
+      if (lastResult) {
+        document.getElementById('report-target').value = lastResult.input;
+      }
+      setReportMode('report');
+      switchTab('report');
+    });
+
+    function renderReports() {
+      const reports = getStore(KEYS.REPORTS, DEFAULT_REPORTS);
+      const container = document.getElementById('reports-list');
+      container.innerHTML = reports.map(r => {
+        const isAppeal = r.mode === 'appeal';
+        return `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-heading font-semibold px-2.5 py-0.5 rounded-full ${isAppeal ? 'bg-indigo-100 text-indigo-800' : 'bg-rose-100 text-rose-800'}">
+                  ${isAppeal ? 'คำร้องขอทบทวน' : 'แจ้งเบาะแส'}
+                </span>
+                <span class="font-heading font-bold text-sm text-slate-900">${r.target}</span>
+              </div>
+              <span class="text-xs font-heading font-medium px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">${r.status}</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600">${r.detail}</p>
+            <div class="text-[11px] text-slate-400">หมวดหมู่: ${r.category} • วันที่ส่ง: ${r.time}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('community-report-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const mode = reportModeInput.value;
+      const newItem = {
+        id: 'rep_' + Date.now(),
+        mode,
+        category: document.getElementById('report-category').value,
+        target: document.getElementById('report-target').value.trim(),
+        detail: document.getElementById('report-detail').value.trim(),
+        status: mode === 'appeal' ? 'รับคำร้องขอทบทวนแล้ว' : 'รอการคัดกรองเบื้องต้น',
+        time: 'วันนี้'
+      };
+      setStore(KEYS.REPORTS, [newItem, ...getStore(KEYS.REPORTS, DEFAULT_REPORTS)]);
+      e.target.reset();
+      setReportMode(mode);
+      renderReports();
+      showToast(mode === 'appeal' ? 'บันทึกคำร้องขอทบทวนข้อมูลเรียบร้อยแล้ว' : 'ส่งเบาะแสเข้าสู่คิวตรวจสอบเรียบร้อยแล้ว', 'success');
+    });
+
+    // เริ่มต้นโหลดข้อมูลทั้งหมดเมื่อเปิดหน้าเว็บ
+    window.addEventListener('DOMContentLoaded', () => {
+      renderHistory();
+      renderFamilyShield();
+      renderReports();
+    });
+  </script>
+</body>
 </html>
