@@ -1,1 +1,128 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FAMORA</title>
+    <style>
+      :root {
+        --bg: #f6f7fb;
+        --card: #ffffff;
+        --text: #18181b;
+        --muted: #52525b;
+        --accent: #2563eb;
+        --border: #e4e4e7;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding: 2rem 1rem;
+      }
+      .container {
+        max-width: 720px;
+        margin: 0 auto;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 1.5rem;
+      }
+      h1 { margin: 0 0 0.25rem; font-size: 1.5rem; }
+      p { margin: 0 0 1.25rem; color: var(--muted); }
+      form {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+      }
+      input {
+        flex: 1;
+        padding: 0.65rem 0.85rem;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 1rem;
+      }
+      button {
+        padding: 0.65rem 1rem;
+        border: 0;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+      li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.65rem 0.85rem;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+      }
+      .del {
+        background: transparent;
+        color: #dc2626;
+        padding: 0.25rem 0.5rem;
+        font-size: 0.875rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <h1>FAMORA</h1>
+      <p>เริ่มต้นโปรเจกต์ 703414 — บันทึกรายการทดสอบบนเบราว์เซอร์</p>
 
+      <form id="item-form">
+        <input id="item-input" type="text" placeholder="พิมพ์รายการที่ต้องการเพิ่ม..." required />
+        <button type="submit">เพิ่ม</button>
+      </form>
+
+      <ul id="item-list"></ul>
+    </main>
+
+    <script>
+      const STORAGE_KEY = "famora_items_v1";
+      const form = document.getElementById("item-form");
+      const input = document.getElementById("item-input");
+      const list = document.getElementById("item-list");
+
+      const loadItems = () => JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      const saveItems = (items) => localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+
+      function render() {
+        const items = loadItems();
+        list.innerHTML = "";
+        items.forEach((text, idx) => {
+          const li = document.createElement("li");
+          const span = document.createElement("span");
+          span.textContent = text;
+          const btn = document.createElement("button");
+          btn.className = "del";
+          btn.type = "button";
+          btn.textContent = "ลบ";
+          btn.onclick = () => {
+            const next = loadItems().filter((_, i) => i !== idx);
+            saveItems(next);
+            render();
+          };
+          li.append(span, btn);
+          list.append(li);
+        });
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const value = input.value.trim();
+        if (!value) return;
+        const next = [...loadItems(), value];
+        saveItems(next);
+        input.value = "";
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>
